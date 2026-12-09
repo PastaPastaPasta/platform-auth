@@ -434,14 +434,14 @@ export class PlatformAuthController {
   }
 
   public async loginWithLoginKey(identityId: string, callerLoginKey: Uint8Array, keyIndex: number): Promise<PlatformAuthResult> {
-    // The key-exchange hooks wipe their result on cancel or retry; keep our own copy across the awaits below.
-    const loginKey = callerLoginKey.slice()
     if (!this.features.keyExchangeLogin) {
       throw new Error('Login-key login is disabled')
     }
     if (!this.deps.crypto) {
       throw new Error('Login-key login requires crypto adapters')
     }
+    // The key-exchange hooks wipe their result on cancel or retry; keep our own copy across the awaits below.
+    const loginKey = callerLoginKey.slice()
 
     this.patchState({ isLoading: true, error: null })
 
@@ -480,6 +480,7 @@ export class PlatformAuthController {
       await this.deps.secretStore.clearEncryptionKey(identityId)
       await this.deps.secretStore.clearEncryptionKeyType(identityId)
       await this.deps.secretStore.clearLoginKey(identityId)
+      loginKey.fill(0)
 
       this.logger.error('platform-auth: login-key login failed', error)
       this.patchState({
@@ -493,7 +494,7 @@ export class PlatformAuthController {
 
   public async createOrUpdateVaultFromLoginKey(identityId: string, loginKey: Uint8Array): Promise<AuthVaultUnlockResult> {
     return this.ensureVaultForCurrentSession(identityId, {
-      loginKey,
+      loginKey: loginKey.slice(),
       source: 'wallet-derived',
     })
   }
@@ -517,6 +518,9 @@ export class PlatformAuthController {
   ): Promise<AuthVaultUnlockResult | null> {
     if (!this.features.authVault || !this.deps.vault?.isConfigured()) {
       return null
+    }
+    if (partialSecrets.loginKey) {
+      partialSecrets = { ...partialSecrets, loginKey: partialSecrets.loginKey.slice() }
     }
 
     const dek = await this.deps.secretStore.getAuthVaultDek(identityId)

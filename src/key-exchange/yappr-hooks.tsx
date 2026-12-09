@@ -360,9 +360,9 @@ export function useYapprKeyRegistration(
 
       const transition = await controller.buildYapprUnsignedKeyRegistrationTransition({
         identityId,
-        authPrivateKey: authKey,
+        authPrivateKey: authKey.slice(),
         authPublicKey,
-        encryptionPrivateKey: encryptionKey,
+        encryptionPrivateKey: encryptionKey.slice(),
         encryptionPublicKey,
       }, options.config)
 
