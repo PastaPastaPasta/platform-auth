@@ -124,7 +124,7 @@ The project currently provides the reusable controller, React bindings, adapter 
 npm install @pastapastapasta/platform-auth
 ```
 
-The package ships ESM and CommonJS builds with type declarations for both. Under Node.js it needs 20.19+ or 22.12+, because its `@noble/*` dependencies are ESM-only and the CommonJS build relies on `require()` of ES modules; bundlers have no such limit. The root entry point includes the React bindings and needs `react` 18 or 19. The `./app-connect` and `./passkey-vault` subpaths need neither React nor a DOM, so `react` is an optional peer dependency.
+The package ships ESM and CommonJS builds with type declarations for both. Under Node.js it needs 20.19 or a later 20.x, or 22.12 or later (not Node 21 or 22.0–22.11), because its `@noble/*` dependencies are ESM-only and the CommonJS build relies on `require()` of ES modules; bundlers have no such limit. The root entry point includes the React bindings and needs `react` 18 or 19. The `./app-connect` and `./passkey-vault` subpaths need neither React nor a DOM, so `react` is an optional peer dependency.
 
 ## Security Notes
 
@@ -140,10 +140,10 @@ Implementation notes from the initial extraction work are kept in [`docs/`](./do
 
 Pushing a `vX.Y.Z` tag that matches `package.json` runs `.github/workflows/publish-package.yml`, which lints, tests, smoke-tests the packed tarball and publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no npm token in the repo; npm adds provenance). A version with a prerelease suffix (`-rc.1`) is published under the `next` dist-tag. The job runs in the `npm` environment, so publishing can be limited to approved people in the repository settings.
 
-npm can only trust a workflow for a package that it knows about. If `npm trust github` refuses the package before it exists, publish the first version by hand from a clean checkout of the tag (`npm ci && npm publish`), then register the workflow:
+npm can only trust a workflow for a package that it knows about. If `npm trust github` refuses the package before it exists, publish the first version by hand from a clean checkout of the tag (`npm ci && npm publish`, adding `--tag next` if the version is a prerelease), then register the workflow:
 
 ```bash
-npm trust github <package-name> --file publish-package.yml --repository <owner>/platform-auth --environment npm
+npm trust github <package-name> --file publish-package.yml --repository <owner>/platform-auth --environment npm --allow-publish
 ```
 
 ## Development
