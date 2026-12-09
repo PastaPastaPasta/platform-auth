@@ -140,7 +140,7 @@ Implementation notes from the initial extraction work are kept in [`docs/`](./do
 
 Pushing a `vX.Y.Z` tag that matches `package.json` runs `.github/workflows/publish-package.yml`, which lints, tests, smoke-tests the packed tarball and publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no npm token in the repo; npm adds provenance). A version with a prerelease suffix (`-rc.1`) is published under the `next` dist-tag. The job runs in the `npm` environment, so publishing can be limited to approved people in the repository settings.
 
-npm can only trust a workflow for a package that it knows about. If `npm trust github` refuses the package before it exists, publish the first version by hand from a clean checkout of the tag (`npm ci && npm publish`, adding `--tag next` if the version is a prerelease), then register the workflow:
+npm can only trust a workflow for a package that it knows about. If `npm trust github` refuses the package before it exists, publish the first version by hand from a clean checkout of the tag (`npm ci && npm publish`, adding `--tag next` if the version is a prerelease), then register the workflow (`npm trust` needs npm 11.15.0 or later):
 
 ```bash
 npm trust github <package-name> --file publish-package.yml --repository <owner>/platform-auth --environment npm --allow-publish
