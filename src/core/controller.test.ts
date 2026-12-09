@@ -983,6 +983,27 @@ describe('PlatformAuthController.loginWithLoginKey', () => {
     )
   })
 
+  it('keeps its own copy of the login key when the caller wipes it mid-login', async () => {
+    const fakes = createFakeDependencies({
+      withVault: true,
+      identityRecords: new Map([[IDENTITY_ID, makeIdentityRecord(IDENTITY_ID)]]),
+      usernameMap: new Map([[IDENTITY_ID, 'alice']]),
+      profiles: new Set([IDENTITY_ID]),
+    })
+    const loginKey = new Uint8Array(32).fill(7)
+    vi.mocked(fakes.profiles!.hasProfile).mockImplementationOnce(async () => {
+      loginKey.fill(0)
+      return true
+    })
+
+    const controller = new PlatformAuthController(fakes.deps)
+    await controller.loginWithLoginKey(IDENTITY_ID, loginKey, 0)
+
+    const bundle = vi.mocked(fakes.vault!.createOrUpdateVaultBundle).mock.calls[0]![1]
+    expect(bundle.loginKey).toEqual(new Uint8Array(32).fill(7))
+    expect(fakes.secretStore.state.loginKeys.get(IDENTITY_ID)).toEqual(new Uint8Array(32).fill(7))
+  })
+
   it('clears all secrets when the underlying loginWithAuthKey throws', async () => {
     const fakes = createFakeDependencies({
       identityRecords: new Map(),
@@ -1041,6 +1062,39 @@ describe('PlatformAuthController vault management', () => {
     await controller.createOrUpdateVaultFromLoginKey(IDENTITY_ID, loginKey)
 
     expect(fakes.secretStore.state.loginKeys.get(IDENTITY_ID)).toEqual(loginKey)
+  })
+
+  it('createOrUpdateVaultFromLoginKey keeps its own copy when the caller wipes the key mid-call', async () => {
+    const { fakes, controller } = setupLoggedIn()
+    await controller.loginWithAuthKey(IDENTITY_ID, PRIVATE_KEY)
+    const loginKey = new Uint8Array(32).fill(3)
+    vi.mocked(fakes.secretStore.getAuthVaultDek).mockImplementationOnce(async (id) => {
+      loginKey.fill(0)
+      return fakes.secretStore.state.vaultDeks.get(id) ?? null
+    })
+
+    await controller.createOrUpdateVaultFromLoginKey(IDENTITY_ID, loginKey)
+
+    const bundle = vi.mocked(fakes.vault!.createOrUpdateVaultBundle).mock.calls[0]![1]
+    expect(bundle.loginKey).toEqual(new Uint8Array(32).fill(3))
+    expect(fakes.secretStore.state.loginKeys.get(IDENTITY_ID)).toEqual(new Uint8Array(32).fill(3))
+  })
+
+  it('mergeSecretsIntoVault keeps its own copy when the caller wipes the key mid-call', async () => {
+    const { fakes, controller } = setupLoggedIn()
+    await controller.loginWithAuthKey(IDENTITY_ID, PRIVATE_KEY)
+    await controller.createOrUpdateVaultFromAuthKey(IDENTITY_ID, 'wif-existing')
+    const loginKey = new Uint8Array(32).fill(0xab)
+    vi.mocked(fakes.secretStore.getAuthVaultDek).mockImplementationOnce(async (id) => {
+      loginKey.fill(0)
+      return fakes.secretStore.state.vaultDeks.get(id) ?? null
+    })
+
+    await controller.mergeSecretsIntoVault(IDENTITY_ID, { loginKey })
+
+    const partial = vi.mocked(fakes.vault!.mergeSecrets).mock.calls[0]![2]
+    expect(partial.loginKey).toEqual(new Uint8Array(32).fill(0xab))
+    expect(fakes.secretStore.state.loginKeys.get(IDENTITY_ID)).toEqual(new Uint8Array(32).fill(0xab))
   })
 
   it('mergeSecretsIntoVault returns null when no DEK is available', async () => {
