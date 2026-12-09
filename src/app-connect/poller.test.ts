@@ -53,6 +53,13 @@ describe('listAppConnectCandidates', () => {
     expect(p.calls[0]![0]).toBe(ids[4]!)
   })
 
+  it('stops at the hinted owner instead of asking for a page after it', async () => {
+    const p = port(ids)
+    const { candidates } = await listAppConnectCandidates(p, new Uint8Array(20), { hint: ids[4]!, pageSize: 1 })
+    expect(candidates.map((c) => c.ownerId)).toEqual([ids[4]!])
+    expect(p.calls).toHaveLength(1)
+  })
+
   it('throws when a port ignores the cursor instead of looping', async () => {
     const listCandidates = vi.fn(async () => [candidate(ids[0]!), candidate(ids[1]!)])
     await expect(listAppConnectCandidates({ listCandidates }, new Uint8Array(20), { pageSize: 2 })).rejects.toThrow(AppConnectPortError)

@@ -241,6 +241,13 @@ describe('verifyAppConnectKeys (keys kept from an earlier grant)', () => {
     expect(result.grant.encryptionKeys.map((k) => k.key.id)).toEqual([7])
   })
 
+  it('refuses kept keys that outnumber the request\'s bindings, and wipes them', async () => {
+    const keys = [...kept(), vectorKeys.groupKey.slice()]
+    const result = await verifyAppConnectKeys({ request: yapprVectorRequest(), ownerId: OWNER, identity: port([groupKey(), profileKey(), encryptionKey()]), now: NOW, privateKeys: keys })
+    expect(rejection(result).reason).toBe('extra-keys')
+    expect(keys.every((key) => key.every((byte) => byte === 0))).toBe(true)
+  })
+
   it('says an expired or spent grant is expired or spent, and wipes the keys', async () => {
     const keys = kept()
     const expired = await verifyAppConnectKeys({ request: yapprVectorRequest(), ownerId: OWNER, identity: port([groupKey({ expiresAt: NOW - 1 }), profileKey(), encryptionKey()]), now: NOW, privateKeys: keys })

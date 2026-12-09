@@ -89,6 +89,8 @@ export async function listAppConnectCandidates(
       if (hint !== undefined && candidate.ownerId !== hint) continue
       if (candidates.length === maxCandidates) return { candidates, truncated: true }
       candidates.push(candidate)
+      // One response per owner: once the hinted owner is found there is nothing left to page.
+      if (hint !== undefined) return { candidates, truncated: false }
     }
     if (page.length < pageSize) return { candidates, truncated: false }
   }
