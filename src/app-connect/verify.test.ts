@@ -201,7 +201,7 @@ describe('verifyAppConnectCandidate', () => {
       slots: [vectorKeys.groupKey, seed('second group key')],
       keys: [groupKey(), groupKey({ id: 8, data: hash160(pub(seed('second group key'))) })],
     }, 'duplicate-binding'],
-    ['more slots than bindings', { slots: [vectorKeys.groupKey, vectorKeys.profileKey, vectorKeys.encryptionKey, seed('extra')] }, 'framing'],
+    ['more slots than bindings', { slots: [vectorKeys.groupKey, vectorKeys.profileKey, vectorKeys.encryptionKey, seed('extra')] }, 'extra-keys'],
     ['a slot that is not a private key', { slots: [vectorKeys.groupKey, new Uint8Array(32)] }, 'invalid-key'],
   ]
 
@@ -239,6 +239,13 @@ describe('verifyAppConnectKeys (keys kept from an earlier grant)', () => {
     if (!result.ok) throw new Error(`rejected: ${result.reason}`)
     expect(result.grant.authKeys.map((k) => k.key.id)).toEqual([5, 6])
     expect(result.grant.encryptionKeys.map((k) => k.key.id)).toEqual([7])
+  })
+
+  it('refuses kept keys that outnumber the request\'s bindings, and wipes them', async () => {
+    const keys = [...kept(), vectorKeys.groupKey.slice()]
+    const result = await verifyAppConnectKeys({ request: yapprVectorRequest(), ownerId: OWNER, identity: port([groupKey(), profileKey(), encryptionKey()]), now: NOW, privateKeys: keys })
+    expect(rejection(result).reason).toBe('extra-keys')
+    expect(keys.every((key) => key.every((byte) => byte === 0))).toBe(true)
   })
 
   it('says an expired or spent grant is expired or spent, and wipes the keys', async () => {
